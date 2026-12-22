@@ -1,6 +1,6 @@
 # CLAUDE.md — Project 01: Enterprise Operations System Optimization
 
-Read `AGENTS.md` first before editing files in `01-enterprise-operations-optimization/`.
+Read `AGENTS.md` first before editing files in `enterprise-operations-optimization/`.
 
 ## Key Commands
 - `npm run dev` — start Vite dev server
