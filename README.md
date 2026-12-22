@@ -1,4 +1,4 @@
-# Project 01 — Enterprise Operations System Optimization
+# Enterprise Operations System Optimization
 
 Standalone, **100% client-side** interactive case study and Redux Toolkit simulation for **Andika Ibnu Mubarok**'s portfolio (`enterprise-operations-optimization`), configured for static deployment on **Vercel**.
 
@@ -41,7 +41,7 @@ Zero backend and zero database — state lives in Redux Toolkit with `localStora
 ## Architecture
 
 ```text
-01-enterprise-operations-optimization/
+enterprise-operations-optimization/
 ├─ .agents/                  # Antigravity rules & AI skills
 ├─ .claude/                  # Claude Code memory, skills & slash commands
 ├─ AGENTS.md / CLAUDE.md     # Agent instructions
@@ -85,7 +85,7 @@ Available scripts:
 
 ## Deploy on Vercel
 
-1. Push this standalone repository's `main` branch to its GitHub repository (e.g., `Leryv/01-enterprise-operations-optimization`).
+1. Push this standalone repository's `main` branch to its GitHub repository (e.g., `Leryv/enterprise-operations-optimization`).
 2. In Vercel, import that repository directly.
 3. Preset: **Vite** (`Build Command: npm run build`, `Output Directory: dist`).
 4. Deploy — `vercel.json` is already configured.
