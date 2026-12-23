@@ -6,6 +6,7 @@ import {
   resetMockData,
   type OperationsState,
 } from './operationsSlice';
+import { createInitialUiState, uiReducer, type UiState } from './uiSlice';
 
 export const STORAGE_KEY = 'andika_p01_redux_state_v1';
 
@@ -23,17 +24,40 @@ function loadPersistedOperationsState(): OperationsState | undefined {
       return undefined;
     }
     const base = createInitialOperationsState();
+    const mergedChannels = {
+      ...base.menuChannels,
+      ...(parsed.menuChannels ?? {}),
+    };
+    const mergedMenus = Array.isArray(parsed.managedMenus)
+      ? base.managedMenus.map((baseMenu) => {
+          const saved = parsed.managedMenus?.find((m) => m.id === baseMenu.id);
+          if (!saved) {
+            return baseMenu;
+          }
+          return {
+            ...baseMenu,
+            active: baseMenu.linkedChannel
+              ? mergedChannels[baseMenu.linkedChannel]
+              : saved.active,
+          };
+        })
+      : base.managedMenus.map((baseMenu) => ({
+          ...baseMenu,
+          active: baseMenu.linkedChannel
+            ? mergedChannels[baseMenu.linkedChannel]
+            : baseMenu.active,
+        }));
+
     return {
       ...base,
       ...parsed,
-      menuChannels: {
-        ...base.menuChannels,
-        ...(parsed.menuChannels ?? {}),
-      },
+      menuChannels: mergedChannels,
+      managedMenus: mergedMenus,
       cmoBatchState: {
         ...base.cmoBatchState,
         ...(parsed.cmoBatchState ?? {}),
       },
+      previousSnapshot: null,
       lastValidationError: null,
       lastActionNotice: null,
     };
@@ -42,14 +66,19 @@ function loadPersistedOperationsState(): OperationsState | undefined {
   }
 }
 
-export function createAppStore(preloadedOperationsState?: OperationsState) {
+export function createAppStore(
+  preloadedOperationsState?: OperationsState,
+  preloadedUiState?: UiState,
+) {
   return configureStore({
     reducer: {
       operations: operationsReducer,
+      ui: uiReducer,
     },
-    preloadedState: preloadedOperationsState
-      ? { operations: preloadedOperationsState }
-      : undefined,
+    preloadedState: {
+      operations: preloadedOperationsState ?? createInitialOperationsState(),
+      ui: preloadedUiState ?? createInitialUiState(),
+    },
   });
 }
 
@@ -64,7 +93,10 @@ if (typeof window !== 'undefined') {
   store.subscribe(() => {
     try {
       const current = store.getState().operations;
-      const serialized = JSON.stringify(current);
+      const serialized = JSON.stringify({
+        ...current,
+        previousSnapshot: null,
+      });
       if (serialized === lastSaved) {
         return;
       }

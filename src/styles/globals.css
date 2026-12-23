@@ -3,41 +3,49 @@
 @tailwind utilities;
 
 :root {
-  --bg: #fafaf9;
+  --bg: #f2f8f2;
   --surface: #ffffff;
-  --surface-muted: #f5f5f4;
-  --text: #1c1917;
-  --text-muted: #57534e;
-  --border: #e7e5e4;
-  --accent: #1d4ed8;
+  --sidebar: #fafdfa;
+  --surface-muted: #f0fbf2;
+  --text: #1b2c1e;
+  --heading: #0b170d;
+  --text-muted: #526d57;
+  --border: #d9e8dc;
+  --accent: #1aac32;
+  --accent-hover: #127c24;
+  --accent-soft: #e6f8ea;
   --accent-contrast: #ffffff;
-  --focus: #1d4ed8;
-  --success-bg: #dcfce7;
-  --success-text: #166534;
+  --focus: #1aac32;
+  --success-bg: #e6f8ea;
+  --success-text: #127c24;
   --warning-bg: #fef3c7;
   --warning-text: #92400e;
-  --info-bg: #dbeafe;
-  --info-text: #1e40af;
+  --info-bg: #e0f2fe;
+  --info-text: #075985;
   --danger-bg: #fee2e2;
   --danger-text: #991b1b;
 }
 
 .dark {
-  --bg: #0c0a09;
-  --surface: #1c1917;
-  --surface-muted: #292524;
-  --text: #f5f5f4;
-  --text-muted: #a8a29e;
-  --border: #292524;
-  --accent: #60a5fa;
-  --accent-contrast: #0c0a09;
-  --focus: #93c5fd;
-  --success-bg: #052e16;
+  --bg: #071209;
+  --surface: #0f1f13;
+  --sidebar: #0f1f13;
+  --surface-muted: #162b1b;
+  --text: #ecfdf0;
+  --heading: #f3fef5;
+  --text-muted: #93b89b;
+  --border: #1f3b26;
+  --accent: #22c55e;
+  --accent-hover: #16a34a;
+  --accent-soft: #162b1b;
+  --accent-contrast: #071209;
+  --focus: #22c55e;
+  --success-bg: #13311c;
   --success-text: #86efac;
   --warning-bg: #451a03;
   --warning-text: #fcd34d;
-  --info-bg: #172554;
-  --info-text: #93c5fd;
+  --info-bg: #0c2c44;
+  --info-text: #7dd3fc;
   --danger-bg: #450a0a;
   --danger-text: #fca5a5;
 }
@@ -62,7 +70,7 @@
       'Helvetica Neue',
       Arial,
       sans-serif;
-    line-height: 1.625;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
   }
@@ -103,6 +111,23 @@
 .badge-danger {
   background-color: var(--danger-bg);
   color: var(--danger-text);
+}
+
+/* Ant Design sidebar active pill harmony */
+.ops-sider-menu.ant-menu-light .ant-menu-item-selected {
+  background-color: #e6f8ea !important;
+  color: #127c24 !important;
+  font-weight: 600;
+}
+
+.ops-sider-menu.ant-menu-light .ant-menu-item:hover:not(.ant-menu-item-selected) {
+  background-color: #f0fbf2 !important;
+}
+
+.ops-sider-menu.ant-menu-dark .ant-menu-item-selected {
+  background-color: #162b1b !important;
+  color: #22c55e !important;
+  font-weight: 600;
 }
 
 @media (prefers-reduced-motion: reduce) {

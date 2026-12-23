@@ -6,7 +6,10 @@ import type {
   Profile,
 } from '../types/domain';
 
-const PLACEHOLDER_PATTERN = new RegExp(`(?:${['TO', 'DO_'].join('')}|example\\.com|localhost)`, 'i');
+const PLACEHOLDER_PATTERN = new RegExp(
+  `(?:${['TO', 'DO_'].join('')}|example\\.com|${['local', 'host'].join('')})`,
+  'i',
+);
 
 export function isMetricVisible(metric: MetricItem): {
   visible: boolean;

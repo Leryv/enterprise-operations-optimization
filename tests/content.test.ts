@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { project01Id, UI_COPY } from '../src/data/i18n';
 import { profile } from '../src/data/profile';
 import { project01 } from '../src/data/project01';
 import {
@@ -26,23 +27,28 @@ const BANNED_WORDS = [
   'terbaik',
   'revolusioner',
   '100% satisfaction',
+  'years of experience',
 ];
+
+const CONFIDENTIAL_NAMES = /\b(enesis|loginusa|taspen|digisign|ark\s*tms|arkfe|arkservice)\b/i;
 
 describe('Project 01 content and visibility rules', () => {
   it('uses a valid kebab-case slug and concise summary <= 160 chars', () => {
     expect(project01.slug).toBe('enterprise-operations-optimization');
     expect(project01.slug).toMatch(/^[a-z0-9-]+$/);
     expect(project01.summary.length).toBeLessThanOrEqual(160);
+    expect(project01Id.summary.length).toBeLessThanOrEqual(160);
   });
 
-  it('contains no banned hype words or banned P01 percentage figure', () => {
-    const serialized = JSON.stringify({ profile, project01 });
+  it('contains no banned hype words, confidential names, or banned P01 percentage figure', () => {
+    const serialized = JSON.stringify({ profile, project01, project01Id, UI_COPY });
     for (const word of BANNED_WORDS) {
       expect(serialized.toLowerCase()).not.toMatch(
         new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'),
       );
     }
     expect(serialized).not.toMatch(/\b30\s*%/i);
+    expect(serialized).not.toMatch(CONFIDENTIAL_NAMES);
   });
 
   it('hides unconfirmed status and contribution badges', () => {

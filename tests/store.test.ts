@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createAppStore } from '../src/store';
 import {
   correctRecord,
@@ -7,9 +7,23 @@ import {
   runCmoEndpointSimulation,
   setMenuChannelLogging,
   setMenuLoggingEnabled,
+  toggleManagedMenu,
+  undoLastAction,
 } from '../src/store/operationsSlice';
+import {
+  LOCALE_STORAGE_KEY,
+  setLocale,
+  setTheme,
+  THEME_STORAGE_KEY,
+  toggleLocale,
+  toggleTheme,
+} from '../src/store/uiSlice';
 
 describe('operationsSlice', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
   it('blocks correction when Changed By is empty', () => {
     const store = createAppStore();
     const beforeQty = store.getState().operations.records.find((r) => r.id === 'OPS-1042')?.quantity;
@@ -116,7 +130,7 @@ describe('operationsSlice', () => {
     expect(state.unloggedChangesCount).toBe(1);
   });
 
-  it('respects individual per-menu channel toggle', () => {
+  it('respects individual per-menu channel toggle and managed menu coupling', () => {
     const store = createAppStore();
     const initialLogs = store.getState().operations.auditLogs.length;
 
@@ -133,12 +147,18 @@ describe('operationsSlice', () => {
       }),
     );
 
-    const state = store.getState().operations;
+    let state = store.getState().operations;
     expect(state.records.some((r) => r.batchCode === 'BATCH-Z99')).toBe(true);
     expect(state.auditLogs.length).toBe(initialLogs);
+    expect(state.managedMenus.find((m) => m.id === 'menu-creation')?.active).toBe(false);
+
+    // Toggle CMO via managedMenus and verify menuChannels.cmo updates.
+    store.dispatch(toggleManagedMenu({ menuId: 'menu-cmo', active: false }));
+    state = store.getState().operations;
+    expect(state.menuChannels.cmo).toBe(false);
   });
 
-  it('runs the 300-record CMO on-demand endpoint simulation and logs it', () => {
+  it('runs the 300-record CMO on-demand endpoint simulation, logs it, and supports undo', () => {
     const store = createAppStore();
     store.dispatch(
       runCmoEndpointSimulation({
@@ -148,11 +168,17 @@ describe('operationsSlice', () => {
       }),
     );
 
-    const state = store.getState().operations;
+    let state = store.getState().operations;
     expect(state.cmoBatchState.lastProcessedCount).toBe(300);
     expect(state.cmoBatchState.pendingRecords).toBe(0);
     expect(state.cmoBatchState.lastRunMode).toBe('on-demand-endpoint');
     expect(state.auditLogs[0]?.action).toBe('CMO_PROCESS');
+
+    store.dispatch(undoLastAction());
+    state = store.getState().operations;
+    expect(state.cmoBatchState.pendingRecords).toBe(300);
+    expect(state.cmoBatchState.lastProcessedCount).toBe(0);
+    expect(state.auditLogs.length).toBe(2);
   });
 
   it('resets state back to deterministic initial seed data', () => {
@@ -177,5 +203,31 @@ describe('operationsSlice', () => {
     expect(state.auditLogs.length).toBe(2);
     expect(state.unloggedChangesCount).toBe(0);
     expect(state.cmoBatchState.pendingRecords).toBe(300);
+  });
+});
+
+describe('uiSlice', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('persists EN/ID locale and light/dark theme in localStorage', () => {
+    const store = createAppStore();
+    expect(store.getState().ui.locale).toBe('en');
+    expect(store.getState().ui.theme).toBe('light');
+
+    store.dispatch(toggleLocale());
+    expect(store.getState().ui.locale).toBe('id');
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('id');
+
+    store.dispatch(setLocale('en'));
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+
+    store.dispatch(toggleTheme());
+    expect(store.getState().ui.theme).toBe('dark');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+
+    store.dispatch(setTheme('light'));
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 });

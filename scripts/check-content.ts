@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 const ROOT = process.cwd();
 const DATA_DIR = join(ROOT, 'src', 'data');
@@ -48,15 +48,24 @@ const BANNED_WORD_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   regex: new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i'),
 }));
 
-const SENSITIVE_PATTERNS: Array<{ label: string; regex: RegExp; dataOnly?: boolean }> = [
+const CONFIDENTIAL_NAME_PATTERN =
+  /\b(enesis|loginusa|taspen|digisign|ark\s*tms|arkfe|arkservice)\b/i;
+
+const PROSE_SENSITIVE_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'TODO_ placeholder', regex: /TODO_/ },
-  { label: 'banned P01 30% metric', regex: /\b30\s*%/i },
-  { label: 'localhost reference', regex: /\blocalhost\b/i, dataOnly: true },
+  { label: 'banned P01 percentage figure', regex: /\b30\s*%/i },
+  { label: 'localhost reference', regex: /\blocalhost\b/i },
+  { label: 'confidential reference name', regex: CONFIDENTIAL_NAME_PATTERN },
   { label: 'internal hostname', regex: /\b[a-z0-9-]+\.(?:local|internal|corp)\b/i },
   { label: 'password literal', regex: /\bpassword\s*[:=]\s*["'`][^"'`]+["'`]/i },
   { label: 'secret literal', regex: /\bsecret\s*[:=]\s*["'`][^"'`]+["'`]/i },
   { label: 'api_key literal', regex: /\bapi_?key\s*[:=]\s*["'`][^"'`]+["'`]/i },
   { label: 'Bearer token', regex: /Bearer\s+[A-Za-z0-9._-]+/ },
+  { label: 'SQL connection string', regex: /\b(?:Data Source=|jdbc:|Server=[^;\s]+;)/i },
+];
+
+const VENDOR_SENSITIVE_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  { label: 'confidential reference name', regex: CONFIDENTIAL_NAME_PATTERN },
   { label: 'SQL connection string', regex: /\b(?:Data Source=|jdbc:|Server=[^;\s]+;)/i },
 ];
 
@@ -92,6 +101,11 @@ function stripWhitelisted(content: string): string {
   return sanitized;
 }
 
+function isVendorChunk(filePath: string): boolean {
+  const name = basename(filePath);
+  return /^vendor-.*\.js$/i.test(name);
+}
+
 interface Finding {
   file: string;
   rule: string;
@@ -107,26 +121,28 @@ function scanDirectory(dir: string, target: 'data' | 'dist'): { files: number; f
     const raw = readFileSync(file, 'utf8');
     const text = stripWhitelisted(raw);
     const rel = relative(ROOT, file);
+    const vendor = target === 'dist' && isVendorChunk(file);
 
-    // Only scan bundled code for banned words in src/data and HTML (minified libs can contain English words).
-    const shouldCheckBannedWords = target === 'data' || rel.endsWith('.html');
-
-    if (shouldCheckBannedWords) {
+    if (!vendor) {
       for (const pattern of BANNED_WORD_PATTERNS) {
         const match = pattern.regex.exec(text);
         if (match) {
           findings.push({ file: rel, rule: pattern.label, sample: match[0] });
         }
       }
-    }
 
-    for (const pattern of SENSITIVE_PATTERNS) {
-      if (target === 'dist' && rel.endsWith('.js') && pattern.dataOnly) {
-        continue;
+      for (const pattern of PROSE_SENSITIVE_PATTERNS) {
+        const match = pattern.regex.exec(text);
+        if (match) {
+          findings.push({ file: rel, rule: pattern.label, sample: match[0] });
+        }
       }
-      const match = pattern.regex.exec(text);
-      if (match) {
-        findings.push({ file: rel, rule: pattern.label, sample: match[0] });
+    } else {
+      for (const pattern of VENDOR_SENSITIVE_PATTERNS) {
+        const match = pattern.regex.exec(text);
+        if (match) {
+          findings.push({ file: rel, rule: pattern.label, sample: match[0] });
+        }
       }
     }
 

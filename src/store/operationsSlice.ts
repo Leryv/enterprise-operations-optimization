@@ -11,21 +11,125 @@ import type {
 
 export type StatusFilterValue = 'ALL' | RecordProcessingState;
 
+export type ManagedMenuCategory = 'Operations' | 'Batch' | 'Integration' | 'Security' | 'Reporting';
+
+export interface ManagedMenuEntry {
+  id: string;
+  code: string;
+  nama_menu: string;
+  category: ManagedMenuCategory;
+  active: boolean;
+  linkedChannel?: MenuLoggingKey;
+  descriptionEn: string;
+  descriptionId: string;
+}
+
+export interface OperationsSnapshot {
+  records: OperationalRecord[];
+  auditLogs: AuditLogEntry[];
+  cmoBatchState: CmoBatchState;
+  unloggedChangesCount: number;
+  nextRecordSeq: number;
+  nextLogSeq: number;
+}
+
 export interface OperationsState {
   records: OperationalRecord[];
   auditLogs: AuditLogEntry[];
   menuLoggingEnabled: boolean;
   menuChannels: Record<MenuLoggingKey, boolean>;
+  managedMenus: ManagedMenuEntry[];
   unloggedChangesCount: number;
   cmoBatchState: CmoBatchState;
   searchQuery: string;
   statusFilter: StatusFilterValue;
+  yearFilter: string;
+  monthFilter: string;
   selectedRecordId: string | null;
   lastValidationError: string | null;
   lastActionNotice: string | null;
   nextRecordSeq: number;
   nextLogSeq: number;
+  previousSnapshot: OperationsSnapshot | null;
 }
+
+export const INITIAL_MANAGED_MENUS: ManagedMenuEntry[] = [
+  {
+    id: 'menu-cmo',
+    code: 'OPS_CMO_BATCH',
+    nama_menu: 'CMO Batch',
+    category: 'Batch',
+    active: true,
+    linkedChannel: 'cmo',
+    descriptionEn: 'Controls audit logging for 300-record CMO on-demand and legacy loop runs.',
+    descriptionId: 'Mengatur pencatatan audit untuk eksekusi batch CMO 300 data.',
+  },
+  {
+    id: 'menu-correction',
+    code: 'OPS_DATA_CORR',
+    nama_menu: 'Data Correction',
+    category: 'Operations',
+    active: true,
+    linkedChannel: 'correction',
+    descriptionEn: 'Captures actor, reason, and before/after field diffs on record edits.',
+    descriptionId: 'Mencatat aktor, alasan, dan perubahan field sebelum/sesudah koreksi data.',
+  },
+  {
+    id: 'menu-creation',
+    code: 'OPS_DATA_CREATE',
+    nama_menu: 'Data Creation',
+    category: 'Operations',
+    active: true,
+    linkedChannel: 'creation',
+    descriptionEn: 'Logs creation of new operational manifests, receipts, and transfers.',
+    descriptionId: 'Mencatat pembuatan data operasional, penerimaan, dan transfer baru.',
+  },
+  {
+    id: 'menu-master-sync',
+    code: 'INT_MASTER_SYNC',
+    nama_menu: 'Master Sync',
+    category: 'Integration',
+    active: true,
+    descriptionEn: 'Monitors scheduled reference-table synchronization jobs (mock config).',
+    descriptionId: 'Memantau sinkronisasi tabel referensi terjadwal (konfigurasi simulasi).',
+  },
+  {
+    id: 'menu-access-ctrl',
+    code: 'SEC_ACCESS_CTRL',
+    nama_menu: 'Access Control',
+    category: 'Security',
+    active: true,
+    descriptionEn: 'Tracks role assignments and operator permission updates (mock config).',
+    descriptionId: 'Melacak penetapan peran dan pembaruan izin operator (konfigurasi simulasi).',
+  },
+  {
+    id: 'menu-period-close',
+    code: 'BAT_PERIOD_CLOSE',
+    nama_menu: 'Period Closing',
+    category: 'Batch',
+    active: true,
+    descriptionEn: 'Audit channel for monthly reconciliation locks (mock config).',
+    descriptionId: 'Kanal audit untuk penguncian rekonsiliasi bulanan (konfigurasi simulasi).',
+  },
+  {
+    id: 'menu-approval-q',
+    code: 'OPS_APPROVAL_Q',
+    nama_menu: 'Approval Queue',
+    category: 'Operations',
+    active: false,
+    descriptionEn: 'Secondary queue diagnostics kept paused during low-risk windows (mock config).',
+    descriptionId: 'Diagnostik antrean sekunder yang dijeda saat kondisi normal (konfigurasi simulasi).',
+  },
+  {
+    id: 'menu-report-exp',
+    code: 'RPT_EXPORT',
+    nama_menu: 'Report Export',
+    category: 'Reporting',
+    active: true,
+    descriptionEn: 'Records spreadsheet and summary export actions (mock config).',
+    descriptionId: 'Mencatat aktivitas ekspor ringkasan dan laporan (konfigurasi simulasi).',
+  },
+];
 
 export const INITIAL_OPERATIONAL_RECORDS: OperationalRecord[] = [
   {
@@ -119,6 +223,20 @@ export const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
   },
 ];
 
+function cloneSnapshot(state: OperationsState): OperationsSnapshot {
+  return {
+    records: state.records.map((r) => ({ ...r })),
+    auditLogs: state.auditLogs.map((l) => ({
+      ...l,
+      changes: l.changes.map((c) => ({ ...c })),
+    })),
+    cmoBatchState: { ...state.cmoBatchState },
+    unloggedChangesCount: state.unloggedChangesCount,
+    nextRecordSeq: state.nextRecordSeq,
+    nextLogSeq: state.nextLogSeq,
+  };
+}
+
 export function createInitialOperationsState(): OperationsState {
   return {
     records: INITIAL_OPERATIONAL_RECORDS.map((r) => ({ ...r })),
@@ -132,6 +250,7 @@ export function createInitialOperationsState(): OperationsState {
       creation: true,
       cmo: true,
     },
+    managedMenus: INITIAL_MANAGED_MENUS.map((m) => ({ ...m })),
     unloggedChangesCount: 0,
     cmoBatchState: {
       batchLabel: 'CMO-BATCH-300',
@@ -145,11 +264,14 @@ export function createInitialOperationsState(): OperationsState {
     },
     searchQuery: '',
     statusFilter: 'ALL',
+    yearFilter: 'ALL',
+    monthFilter: 'ALL',
     selectedRecordId: 'OPS-1042',
     lastValidationError: null,
     lastActionNotice: null,
     nextRecordSeq: 1047,
     nextLogSeq: 3,
+    previousSnapshot: null,
   };
 }
 
@@ -200,6 +322,12 @@ const operationsSlice = createSlice({
     setStatusFilter(state, action: PayloadAction<StatusFilterValue>) {
       state.statusFilter = action.payload;
     },
+    setYearFilter(state, action: PayloadAction<string>) {
+      state.yearFilter = action.payload;
+    },
+    setMonthFilter(state, action: PayloadAction<string>) {
+      state.monthFilter = action.payload;
+    },
     selectRecord(state, action: PayloadAction<string | null>) {
       state.selectedRecordId = action.payload;
       state.lastValidationError = null;
@@ -216,6 +344,26 @@ const operationsSlice = createSlice({
       action: PayloadAction<{ menu: MenuLoggingKey; enabled: boolean }>,
     ) {
       state.menuChannels[action.payload.menu] = action.payload.enabled;
+      const linked = state.managedMenus.find((m) => m.linkedChannel === action.payload.menu);
+      if (linked) {
+        linked.active = action.payload.enabled;
+      }
+    },
+    toggleManagedMenu(
+      state,
+      action: PayloadAction<{ menuId: string; active: boolean }>,
+    ) {
+      const target = state.managedMenus.find((m) => m.id === action.payload.menuId);
+      if (!target) {
+        return;
+      }
+      target.active = action.payload.active;
+      if (target.linkedChannel) {
+        state.menuChannels[target.linkedChannel] = action.payload.active;
+      }
+      state.lastActionNotice = action.payload.active
+        ? `Audit logging enabled (Y) for ${target.nama_menu}.`
+        : `Audit logging paused (N) for ${target.nama_menu}.`;
     },
     clearValidationError(state) {
       state.lastValidationError = null;
@@ -287,6 +435,8 @@ const operationsSlice = createSlice({
         return;
       }
 
+      state.previousSnapshot = cloneSnapshot(state);
+
       target.facilityZone = nextZone;
       target.quantity = updates.quantity;
       target.processingState = updates.processingState;
@@ -334,6 +484,8 @@ const operationsSlice = createSlice({
         state.lastActionNotice = null;
         return;
       }
+
+      state.previousSnapshot = cloneSnapshot(state);
 
       const id = `OPS-${state.nextRecordSeq}`;
       state.nextRecordSeq += 1;
@@ -386,6 +538,8 @@ const operationsSlice = createSlice({
           ? '~5–10 s (reported; measurement details pending)'
           : '~30 min manual loop (reported; measurement details pending)';
 
+      state.previousSnapshot = cloneSnapshot(state);
+
       state.cmoBatchState = {
         batchLabel: 'CMO-BATCH-300',
         totalRecords: 300,
@@ -422,6 +576,21 @@ const operationsSlice = createSlice({
         state.lastActionNotice = `Processed 300 CMO records via ${mode} without writing an audit entry (Menu-Level Logging is Off).`;
       }
     },
+    undoLastAction(state) {
+      if (!state.previousSnapshot) {
+        return;
+      }
+      const snap = state.previousSnapshot;
+      state.records = snap.records;
+      state.auditLogs = snap.auditLogs;
+      state.cmoBatchState = snap.cmoBatchState;
+      state.unloggedChangesCount = snap.unloggedChangesCount;
+      state.nextRecordSeq = snap.nextRecordSeq;
+      state.nextLogSeq = snap.nextLogSeq;
+      state.previousSnapshot = null;
+      state.lastValidationError = null;
+      state.lastActionNotice = 'Reverted the last mutation in this simulation session.';
+    },
     resetMockData() {
       return createInitialOperationsState();
     },
@@ -431,14 +600,18 @@ const operationsSlice = createSlice({
 export const {
   setSearchQuery,
   setStatusFilter,
+  setYearFilter,
+  setMonthFilter,
   selectRecord,
   setMenuLoggingEnabled,
   setMenuChannelLogging,
+  toggleManagedMenu,
   clearValidationError,
   clearActionNotice,
   correctRecord,
   createRecord,
   runCmoEndpointSimulation,
+  undoLastAction,
   resetMockData,
 } = operationsSlice.actions;
 
