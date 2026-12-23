@@ -1,9 +1,8 @@
-import { Empty, Table, Tag, Typography, type TableProps } from 'antd';
+import { Empty, Table, type TableProps } from 'antd';
 import { UI_COPY } from '../../data/i18n';
 import type { Locale } from '../../store/uiSlice';
 import type { AuditLogEntry } from '../../types/domain';
-
-const { Text } = Typography;
+import { StatusPill, type StatusTone } from '../common/StatusPill';
 
 interface AuditLogTableProps {
   logs: AuditLogEntry[];
@@ -11,6 +10,12 @@ interface AuditLogTableProps {
   pageSize?: number;
   emptyText?: string;
 }
+
+const ACTION_TONE: Record<AuditLogEntry['action'], StatusTone> = {
+  DATA_CORRECTION: 'emerald',
+  CMO_PROCESS: 'sky',
+  DATA_CREATION: 'slate',
+};
 
 export function AuditLogTable({ logs, locale, pageSize = 6, emptyText }: AuditLogTableProps) {
   const copy = UI_COPY[locale];
@@ -21,43 +26,42 @@ export function AuditLogTable({ logs, locale, pageSize = 6, emptyText }: AuditLo
       dataIndex: 'id',
       key: 'id',
       width: 105,
-      render: (id: string) => <span className="font-mono text-xs font-medium">{id}</span>,
+      render: (id: string) => (
+        <span className="font-mono text-xs font-medium text-heading tabular-nums">{id}</span>
+      ),
     },
     {
       title: locale === 'id' ? 'Aksi' : 'Action',
       dataIndex: 'action',
       key: 'action',
       width: 155,
-      render: (action: AuditLogEntry['action']) => {
-        const color =
-          action === 'DATA_CORRECTION'
-            ? 'green'
-            : action === 'CMO_PROCESS'
-              ? 'cyan'
-              : 'blue';
-        return <Tag color={color}>{copy.actionLabels[action]}</Tag>;
-      },
+      render: (action: AuditLogEntry['action']) => (
+        <StatusPill tone={ACTION_TONE[action]}>{copy.actionLabels[action]}</StatusPill>
+      ),
     },
     {
       title: locale === 'id' ? 'Target' : 'Record',
       dataIndex: 'recordId',
       key: 'recordId',
-      width: 135,
-      render: (val: string) => <span className="font-mono text-xs">{val}</span>,
+      width: 130,
+      render: (val: string) => (
+        <span className="font-mono text-xs text-text tabular-nums">{val}</span>
+      ),
     },
     {
       title: locale === 'id' ? 'Alasan & Perubahan' : 'Reason & Field Diff',
       key: 'details',
       render: (_: unknown, record: AuditLogEntry) => (
         <div className="space-y-1">
-          <div className="text-sm">{record.reason}</div>
+          <div className="text-[13px] text-text">{record.reason}</div>
           <div className="flex flex-wrap gap-1.5">
             {record.changes.map((chg, index) => (
               <span
                 key={`${record.id}-${chg.field}-${index}`}
-                className="inline-flex items-center rounded border border-border bg-surface-muted px-2 py-0.5 font-mono text-xs"
+                className="inline-flex items-center rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-muted tabular-nums"
               >
-                {chg.field}: {chg.before} → {chg.after}
+                <span className="text-heading">{chg.field}</span>: {chg.before} →{' '}
+                <span className="text-accent">{chg.after}</span>
               </span>
             ))}
           </div>
@@ -68,15 +72,17 @@ export function AuditLogTable({ logs, locale, pageSize = 6, emptyText }: AuditLo
       title: locale === 'id' ? 'Aktor' : 'Actor',
       dataIndex: 'actor',
       key: 'actor',
-      width: 130,
-      render: (actor: string) => <Text className="font-mono text-xs">{actor}</Text>,
+      width: 125,
+      render: (actor: string) => <span className="font-mono text-xs text-text">{actor}</span>,
     },
     {
       title: locale === 'id' ? 'Waktu' : 'Timestamp',
       dataIndex: 'timestamp',
       key: 'timestamp',
-      width: 140,
-      render: (ts: string) => <Text type="secondary" className="font-mono text-xs">{ts}</Text>,
+      width: 145,
+      render: (ts: string) => (
+        <span className="font-mono text-xs text-text-muted tabular-nums">{ts}</span>
+      ),
     },
   ];
 

@@ -1,8 +1,9 @@
-import { CheckCircleOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { Button, Descriptions, Modal, Tag, Typography } from 'antd';
+import { CheckCircleOutlined } from '@ant-design/icons';
+import { Button, Descriptions, Modal, Typography } from 'antd';
 import { UI_COPY } from '../../data/i18n';
 import type { Locale } from '../../store/uiSlice';
 import type { CmoRunMode } from '../../types/domain';
+import { StatusPill } from '../common/StatusPill';
 
 const { Text } = Typography;
 
@@ -31,7 +32,7 @@ export function CmoBatchModal({ open, summary, locale, onClose }: CmoBatchModalP
       onCancel={onClose}
       title={
         <div className="flex items-center gap-2">
-          <CheckCircleOutlined style={{ color: '#1AAC32' }} />
+          <CheckCircleOutlined style={{ color: 'var(--accent)' }} />
           <span>{copy.dashboard.cmoPanel.modalTitle}</span>
         </div>
       }
@@ -48,29 +49,32 @@ export function CmoBatchModal({ open, summary, locale, onClose }: CmoBatchModalP
           </Text>
           <Descriptions column={1} bordered size="small">
             <Descriptions.Item label={copy.dashboard.cmoPanel.modalProcessed}>
-              <span className="font-mono font-semibold">{summary.processedCount}</span>
+              <span className="font-mono font-semibold text-heading tabular-nums">
+                {summary.processedCount}
+              </span>
             </Descriptions.Item>
             <Descriptions.Item label={copy.dashboard.cmoPanel.modalMode}>
-              <Tag color={summary.mode === 'on-demand-endpoint' ? 'success' : 'warning'}>
+              <StatusPill tone={summary.mode === 'on-demand-endpoint' ? 'emerald' : 'amber'}>
                 {summary.mode === 'on-demand-endpoint'
                   ? copy.dashboard.cmoPanel.modeEndpoint
                   : copy.dashboard.cmoPanel.modeLegacy}
-              </Tag>
+              </StatusPill>
             </Descriptions.Item>
             <Descriptions.Item label={copy.dashboard.cmoPanel.modalDuration}>
-              {summary.durationLabel}
+              <span className="tabular-nums">{summary.durationLabel}</span>
             </Descriptions.Item>
             <Descriptions.Item label={copy.dashboard.cmoPanel.triggeredByLabel}>
-              {summary.triggeredBy} · <span className="font-mono text-xs">{summary.timestamp}</span>
+              <span className="font-mono text-xs">{summary.triggeredBy}</span> ·{' '}
+              <span className="font-mono text-xs text-text-muted tabular-nums">
+                {summary.timestamp}
+              </span>
             </Descriptions.Item>
             <Descriptions.Item label={copy.dashboard.cmoPanel.modalAudit}>
-              {summary.auditWritten ? (
-                <Tag color="success">{copy.dashboard.cmoPanel.modalAuditWritten}</Tag>
-              ) : (
-                <Tag color="warning" icon={<InfoCircleOutlined />}>
-                  {copy.dashboard.cmoPanel.modalAuditSkipped}
-                </Tag>
-              )}
+              <StatusPill tone={summary.auditWritten ? 'emerald' : 'amber'}>
+                {summary.auditWritten
+                  ? copy.dashboard.cmoPanel.modalAuditWritten
+                  : copy.dashboard.cmoPanel.modalAuditSkipped}
+              </StatusPill>
             </Descriptions.Item>
           </Descriptions>
         </div>

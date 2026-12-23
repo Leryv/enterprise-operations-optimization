@@ -17,10 +17,7 @@ import {
   Layout,
   Menu,
   Segmented,
-  Space,
-  Tag,
   Tooltip,
-  Typography,
   type MenuProps,
 } from 'antd';
 import { useState, type ReactNode } from 'react';
@@ -30,10 +27,11 @@ import { profile } from '../../data/profile';
 import { getVisibleChannels } from '../../lib/visibility';
 import { resetAndClearMockData, useAppDispatch, useAppSelector } from '../../store';
 import { setLocale, toggleTheme, type Locale } from '../../store/uiSlice';
+import { BrandMark } from '../common/BrandMark';
+import { StatusPill } from '../common/StatusPill';
 import { ContactLinks } from './ContactLinks';
 
 const { Header, Sider, Content, Footer } = Layout;
-const { Text } = Typography;
 const { useBreakpoint } = Grid;
 
 interface AppShellProps {
@@ -99,24 +97,28 @@ export function AppShell({ children }: AppShellProps) {
     <div className="flex h-full flex-col justify-between">
       <div>
         <div
-          className={`flex h-16 items-center gap-3 border-b border-border px-4 ${
+          className={`flex h-12 items-center gap-2.5 border-b border-border px-4 ${
             collapsed && !isDrawer ? 'justify-center px-2' : ''
           }`}
         >
-          <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold text-white"
-            style={{ backgroundColor: isDark ? '#22C55E' : '#1AAC32' }}
-            aria-hidden="true"
-          >
-            OC
-          </div>
+          <BrandMark />
           {(!collapsed || isDrawer) && (
             <div className="min-w-0 leading-tight">
-              <div className="truncate text-sm font-semibold text-heading">{copy.brandName}</div>
-              <div className="truncate text-xs text-text-muted">{copy.brandSubtitle}</div>
+              <div className="truncate text-[13px] font-semibold tracking-tight text-heading">
+                {copy.brandName}
+              </div>
+              <div className="truncate font-mono text-[10px] text-text-muted">
+                {copy.brandSubtitle}
+              </div>
             </div>
           )}
         </div>
+
+        {(!collapsed || isDrawer) && (
+          <div className="px-4 pb-1 pt-4 font-mono text-[10px] font-medium uppercase tracking-wider text-text-muted">
+            Console
+          </div>
+        )}
 
         <Menu
           mode="inline"
@@ -124,19 +126,22 @@ export function AppShell({ children }: AppShellProps) {
           selectedKeys={[activeRoute.path]}
           items={menuItems}
           onClick={handleMenuClick}
-          className="ops-sider-menu mt-2 border-r-0 bg-transparent px-2"
+          className="ops-sider-menu mt-1 border-r-0 bg-transparent"
           style={{ backgroundColor: 'transparent' }}
         />
       </div>
 
       {(!collapsed || isDrawer) && (
-        <div className="m-3 rounded-lg border border-border bg-surface-muted p-3">
-          <p className="text-xs font-medium text-text">{copy.sidebarBadge}</p>
-          <div className="mt-2">
-            <Tag color={menuLoggingEnabled ? 'success' : 'warning'} className="m-0">
-              {menuLoggingEnabled ? copy.common.activeY : copy.common.masterLoggingOff}
-            </Tag>
+        <div className="border-t border-border px-4 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-text-muted">
+              Logging
+            </span>
+            <StatusPill tone={menuLoggingEnabled ? 'emerald' : 'amber'}>
+              {menuLoggingEnabled ? copy.common.activeY : copy.common.inactiveN}
+            </StatusPill>
           </div>
+          <p className="mt-1.5 text-[11px] leading-snug text-text-muted">{copy.sidebarBadge}</p>
         </div>
       )}
     </div>
@@ -156,12 +161,12 @@ export function AppShell({ children }: AppShellProps) {
           collapsible
           collapsed={collapsed}
           trigger={null}
-          width={248}
-          collapsedWidth={72}
+          width={220}
+          collapsedWidth={64}
           theme={isDark ? 'dark' : 'light'}
           className="border-r border-border"
           style={{
-            backgroundColor: isDark ? '#0F1F13' : '#FAFDFA',
+            backgroundColor: isDark ? '#0B180E' : '#FAFDFA',
             position: 'sticky',
             top: 0,
             height: '100vh',
@@ -176,12 +181,12 @@ export function AppShell({ children }: AppShellProps) {
         placement="left"
         open={isMobile && mobileOpen}
         onClose={() => setMobileOpen(false)}
-        width={260}
+        width={240}
         closable={false}
         styles={{
           body: {
             padding: 0,
-            backgroundColor: isDark ? '#0F1F13' : '#FAFDFA',
+            backgroundColor: isDark ? '#0B180E' : '#FAFDFA',
           },
         }}
       >
@@ -190,16 +195,18 @@ export function AppShell({ children }: AppShellProps) {
 
       <Layout className="min-w-0 bg-bg">
         <Header
-          className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border px-3 sm:px-6"
+          className="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-border px-3 sm:px-5"
           style={{
             backgroundColor: isDark ? '#0F1F13' : '#FFFFFF',
+            height: 48,
             lineHeight: 'normal',
             paddingInline: undefined,
           }}
         >
-          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               type="text"
+              size="small"
               icon={
                 isMobile ? (
                   <MenuUnfoldOutlined />
@@ -218,19 +225,26 @@ export function AppShell({ children }: AppShellProps) {
               }
               onClick={() => (isMobile ? setMobileOpen(true) : setCollapsed((prev) => !prev))}
             />
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-heading sm:text-base">
-                {copy.routeTitles[activeRoute.key]}
-              </div>
-              {!isMobile && (
-                <Text type="secondary" className="text-xs">
-                  {copy.brandName} / {copy.nav[activeRoute.key]}
-                </Text>
-              )}
-            </div>
+            <nav
+              aria-label="Breadcrumb"
+              className="flex min-w-0 items-center gap-1.5 text-[13px]"
+            >
+              <span className="hidden text-text-muted sm:inline">Console</span>
+              <span className="hidden text-text-muted/60 sm:inline">/</span>
+              <span className="truncate font-semibold text-heading">
+                {copy.nav[activeRoute.key]}
+              </span>
+            </nav>
           </div>
 
-          <Space size={8} wrap={false} className="shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
+            <StatusPill
+              tone={menuLoggingEnabled ? 'emerald' : 'amber'}
+              className="hidden md:inline-flex"
+            >
+              {menuLoggingEnabled ? copy.common.activeY : copy.common.masterLoggingOff}
+            </StatusPill>
+
             <Segmented
               size="small"
               aria-label="Language switcher"
@@ -263,7 +277,7 @@ export function AppShell({ children }: AppShellProps) {
                 {!isMobile && copy.resetDemo}
               </Button>
             </Tooltip>
-          </Space>
+          </div>
         </Header>
 
         <Content id="main-content" className="mx-auto w-full max-w-page flex-1 px-4 py-6 sm:px-6">
@@ -271,25 +285,26 @@ export function AppShell({ children }: AppShellProps) {
         </Content>
 
         <Footer
-          className="border-t border-border px-4 py-6 sm:px-6"
+          className="border-t border-border px-4 py-5 sm:px-6"
           style={{
             backgroundColor: isDark ? '#0F1F13' : '#FFFFFF',
+            paddingBlock: 20,
           }}
         >
-          <div className="mx-auto flex max-w-page flex-col gap-4">
+          <div className="mx-auto flex max-w-page flex-col gap-3">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-              <div>
-                <p className="text-sm font-semibold text-heading">{profile.name}</p>
-                <p className="text-xs text-text-muted">{profile.targetRole}</p>
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-sm font-semibold text-heading">{profile.name}</span>
+                <span className="text-xs text-text-muted">{profile.targetRole}</span>
               </div>
               <p className="text-xs text-text-muted">{copy.footer.disclaimer}</p>
             </div>
             <ContactLinks channels={visibleChannels} />
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs text-text-muted">
-              <span>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 font-mono text-[11px] text-text-muted">
+              <span className="tabular-nums">
                 © {year} {profile.name}
               </span>
-              <span>{profile.education}</span>
+              <span className="font-sans">{profile.education}</span>
             </div>
           </div>
         </Footer>

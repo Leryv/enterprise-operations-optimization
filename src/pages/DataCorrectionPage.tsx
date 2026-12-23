@@ -9,7 +9,6 @@ import {
   Alert,
   App as AntdApp,
   Button,
-  Card,
   Col,
   Drawer,
   Form,
@@ -21,11 +20,10 @@ import {
   Select,
   Space,
   Table,
-  Tag,
-  Typography,
   type TableProps,
 } from 'antd';
 import { useMemo, useState } from 'react';
+import { StatusPill, type StatusTone } from '../components/common/StatusPill';
 import { CmoBatchModal, type CmoModalSummary } from '../components/demos/CmoBatchModal';
 import { formatNowTimestamp, getMonthOptions, UI_COPY } from '../data/i18n';
 import { useAppDispatch, useAppSelector } from '../store';
@@ -41,8 +39,6 @@ import {
   type StatusFilterValue,
 } from '../store/operationsSlice';
 import type { OperationalRecord, RecordProcessingState } from '../types/domain';
-
-const { Paragraph, Text } = Typography;
 
 interface CorrectionFormValues {
   facilityZone: string;
@@ -64,6 +60,12 @@ interface CreateFormValues {
 
 const ZONE_OPTIONS = ['Zone North', 'Zone South', 'Zone East', 'Zone West', 'Zone Central'];
 const RECORD_TYPES = ['Dispatch Manifest', 'Inbound Receipt', 'Stock Transfer', 'Return Intake'];
+
+const RECORD_STATUS_TONE: Record<RecordProcessingState, StatusTone> = {
+  Verified: 'emerald',
+  Adjusted: 'sky',
+  Pending: 'amber',
+};
 
 export function DataCorrectionPage() {
   const dispatch = useAppDispatch();
@@ -299,14 +301,18 @@ export function DataCorrectionPage() {
       dataIndex: 'id',
       key: 'id',
       width: 115,
-      render: (id: string) => <span className="font-mono text-xs font-semibold">{id}</span>,
+      render: (id: string) => (
+        <span className="font-mono text-xs font-semibold text-heading tabular-nums">{id}</span>
+      ),
     },
     {
       title: copy.correctionPage.tableColumns.batch,
       dataIndex: 'batchCode',
       key: 'batchCode',
       width: 120,
-      render: (batch: string) => <span className="font-mono text-xs">{batch}</span>,
+      render: (batch: string) => (
+        <span className="font-mono text-xs text-text-muted tabular-nums">{batch}</span>
+      ),
     },
     {
       title: copy.correctionPage.tableColumns.zone,
@@ -327,32 +333,34 @@ export function DataCorrectionPage() {
       width: 95,
       align: 'right',
       sorter: (a, b) => a.quantity - b.quantity,
-      render: (qty: number) => <span className="font-mono font-semibold">{qty}</span>,
+      render: (qty: number) => (
+        <span className="font-mono text-xs font-semibold text-heading tabular-nums">{qty}</span>
+      ),
     },
     {
       title: copy.correctionPage.tableColumns.status,
       dataIndex: 'processingState',
       key: 'processingState',
       width: 125,
-      render: (state: RecordProcessingState) => {
-        const color =
-          state === 'Verified' ? 'success' : state === 'Adjusted' ? 'processing' : 'warning';
-        return <Tag color={color}>{copy.statusLabels[state]}</Tag>;
-      },
+      render: (state: RecordProcessingState) => (
+        <StatusPill tone={RECORD_STATUS_TONE[state]}>{copy.statusLabels[state]}</StatusPill>
+      ),
     },
     {
       title: copy.correctionPage.tableColumns.updatedAt,
       dataIndex: 'updatedAt',
       key: 'updatedAt',
       width: 145,
-      render: (ts: string) => <Text type="secondary" className="font-mono text-xs">{ts}</Text>,
+      render: (ts: string) => (
+        <span className="font-mono text-xs text-text-muted tabular-nums">{ts}</span>
+      ),
     },
     {
       title: copy.correctionPage.tableColumns.updatedBy,
       dataIndex: 'updatedBy',
       key: 'updatedBy',
       width: 120,
-      render: (actor: string) => <span className="font-mono text-xs">{actor}</span>,
+      render: (actor: string) => <span className="font-mono text-xs text-text">{actor}</span>,
     },
     {
       title: copy.correctionPage.tableColumns.action,
@@ -362,8 +370,7 @@ export function DataCorrectionPage() {
       render: (_: unknown, record: OperationalRecord) => (
         <Button
           size="small"
-          type="primary"
-          ghost
+          type="default"
           icon={<EditOutlined />}
           onClick={() => openCorrectionDrawer(record)}
         >
@@ -375,106 +382,99 @@ export function DataCorrectionPage() {
 
   return (
     <div className="space-y-5">
-      <Card className="border-border shadow-sm">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <h1 className="m-0 text-xl font-semibold tracking-tight text-heading sm:text-2xl">
-              {copy.correctionPage.title}
-            </h1>
-            <Paragraph type="secondary" className="!mb-0 mt-1 text-sm">
-              {copy.correctionPage.subtitle}
-            </Paragraph>
-          </div>
-          <Space wrap>
-            {previousSnapshot && (
-              <Button icon={<RollbackOutlined />} onClick={handleUndo}>
-                {copy.correctionPage.undoButton}
-              </Button>
-            )}
-            <Button
-              icon={<PlayCircleOutlined />}
-              loading={runningCmo}
-              onClick={handleRunCmo}
-            >
-              {copy.correctionPage.runCmoButton}
-            </Button>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                createForm.setFieldsValue({
-                  facilityZone: 'Zone North',
-                  recordType: 'Inbound Receipt',
-                  quantity: 50,
-                  createdBy: 'entry.clerk',
-                });
-                setCreateOpen(true);
-              }}
-            >
-              {copy.correctionPage.createButton}
-            </Button>
-          </Space>
+      {/* Flat Unboxed Page Header */}
+      <header className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="max-w-2xl space-y-1">
+          <h1 className="m-0 text-2xl font-semibold tracking-tight text-heading sm:text-[26px]">
+            {copy.correctionPage.title}
+          </h1>
+          <p className="m-0 text-[13px] leading-relaxed text-text-muted sm:text-sm">
+            {copy.correctionPage.subtitle}
+          </p>
         </div>
+        <Space wrap size={8}>
+          {previousSnapshot && (
+            <Button icon={<RollbackOutlined />} onClick={handleUndo}>
+              {copy.correctionPage.undoButton}
+            </Button>
+          )}
+          <Button icon={<PlayCircleOutlined />} loading={runningCmo} onClick={handleRunCmo}>
+            {copy.correctionPage.runCmoButton}
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              createForm.setFieldsValue({
+                facilityZone: 'Zone North',
+                recordType: 'Inbound Receipt',
+                quantity: 50,
+                createdBy: 'entry.clerk',
+              });
+              setCreateOpen(true);
+            }}
+          >
+            {copy.correctionPage.createButton}
+          </Button>
+        </Space>
+      </header>
 
-        {runningCmo && (
-          <Progress
-            className="mt-4"
-            percent={cmoProgress}
-            status="active"
-            strokeColor="#1AAC32"
-          />
-        )}
-      </Card>
+      {runningCmo && (
+        <Progress percent={cmoProgress} status="active" strokeColor="var(--accent)" />
+      )}
 
-      <Card className="border-border shadow-sm">
-        <Row gutter={[12, 12]} className="mb-4">
-          <Col xs={24} md={10}>
-            <Input
-              allowClear
-              prefix={<SearchOutlined />}
-              placeholder={copy.common.searchPlaceholder}
-              aria-label={copy.common.searchPlaceholder}
-              value={searchQuery}
-              onChange={(e) => dispatch(setSearchQuery(e.target.value))}
-            />
-          </Col>
-          <Col xs={12} md={4}>
-            <Select
-              aria-label={copy.common.year}
-              className="w-full"
-              value={yearFilter}
-              onChange={(val) => dispatch(setYearFilter(val))}
-              options={[
-                { value: 'ALL', label: copy.common.allYears },
-                { value: '2026', label: '2026' },
-                { value: '2025', label: '2025' },
-              ]}
-            />
-          </Col>
-          <Col xs={12} md={5}>
-            <Select
-              aria-label={copy.common.month}
-              className="w-full"
-              value={monthFilter}
-              onChange={(val) => dispatch(setMonthFilter(val))}
-              options={monthOptions}
-            />
-          </Col>
-          <Col xs={24} md={5}>
-            <Select<StatusFilterValue>
-              aria-label={copy.common.status}
-              className="w-full"
-              value={statusFilter}
-              onChange={(val) => dispatch(setStatusFilter(val))}
-              options={[
-                { value: 'ALL', label: copy.common.allStatuses },
-                { value: 'Pending', label: copy.statusLabels.Pending },
-                { value: 'Verified', label: copy.statusLabels.Verified },
-                { value: 'Adjusted', label: copy.statusLabels.Adjusted },
-              ]}
-            />
-          </Col>
-        </Row>
+      {/* Single Fused Bordered Table Frame */}
+      <section className="overflow-hidden rounded-md border border-border bg-surface">
+        <div className="border-b border-border bg-surface-muted/50 px-4 py-3">
+          <Row gutter={[10, 10]} align="middle">
+            <Col xs={24} md={10}>
+              <Input
+                allowClear
+                prefix={<SearchOutlined className="text-text-muted" />}
+                placeholder={copy.common.searchPlaceholder}
+                aria-label={copy.common.searchPlaceholder}
+                value={searchQuery}
+                onChange={(e) => dispatch(setSearchQuery(e.target.value))}
+              />
+            </Col>
+            <Col xs={12} md={4}>
+              <Select
+                aria-label={copy.common.year}
+                className="w-full"
+                value={yearFilter}
+                onChange={(val) => dispatch(setYearFilter(val))}
+                options={[
+                  { value: 'ALL', label: copy.common.allYears },
+                  { value: '2026', label: '2026' },
+                  { value: '2025', label: '2025' },
+                ]}
+              />
+            </Col>
+            <Col xs={12} md={5}>
+              <Select
+                aria-label={copy.common.month}
+                className="w-full"
+                value={monthFilter}
+                onChange={(val) => dispatch(setMonthFilter(val))}
+                options={monthOptions}
+              />
+            </Col>
+            <Col xs={24} md={5}>
+              <Select<StatusFilterValue>
+                aria-label={copy.common.status}
+                className="w-full"
+                value={statusFilter}
+                onChange={(val) => dispatch(setStatusFilter(val))}
+                options={[
+                  { value: 'ALL', label: copy.common.allStatuses },
+                  { value: 'Pending', label: copy.statusLabels.Pending },
+                  { value: 'Verified', label: copy.statusLabels.Verified },
+                  { value: 'Adjusted', label: copy.statusLabels.Adjusted },
+                ]}
+              />
+            </Col>
+          </Row>
+        </div>
 
         <Table<OperationalRecord>
           rowKey="id"
@@ -483,9 +483,9 @@ export function DataCorrectionPage() {
           scroll={{ x: 960 }}
           pagination={{ pageSize: 8, showSizeChanger: false }}
         />
-      </Card>
+      </section>
 
-      {/* Data Correction Drawer */}
+      {/* Sharp 6px Data Correction Drawer */}
       <Drawer
         open={editingRecord !== null}
         onClose={() => {
@@ -494,24 +494,33 @@ export function DataCorrectionPage() {
         }}
         width={480}
         title={
-          editingRecord
-            ? `${copy.correctionPage.drawerTitle} — ${editingRecord.id}`
-            : copy.correctionPage.drawerTitle
+          editingRecord ? (
+            <span className="font-semibold text-heading">
+              {copy.correctionPage.drawerTitle} —{' '}
+              <span className="font-mono text-sm tabular-nums">{editingRecord.id}</span>
+            </span>
+          ) : (
+            copy.correctionPage.drawerTitle
+          )
         }
         destroyOnClose={false}
       >
         {editingRecord && (
           <div className="space-y-4">
-            <Alert
-              type={correctionLoggingOn ? 'success' : 'warning'}
-              showIcon
-              message={
-                correctionLoggingOn
+            <div
+              className={`border-l-2 py-1 pl-3 text-xs leading-relaxed text-text-muted ${
+                correctionLoggingOn ? 'border-accent' : 'border-amber-500'
+              }`}
+            >
+              <StatusPill tone={correctionLoggingOn ? 'emerald' : 'amber'} className="mb-1">
+                {correctionLoggingOn ? copy.common.activeY : copy.common.inactiveN}
+              </StatusPill>
+              <div>
+                {correctionLoggingOn
                   ? copy.correctionPage.drawerLoggingOn
-                  : copy.correctionPage.drawerLoggingOff
-              }
-              className="text-xs"
-            />
+                  : copy.correctionPage.drawerLoggingOff}
+              </div>
+            </div>
 
             {formError && (
               <Alert
@@ -551,7 +560,7 @@ export function DataCorrectionPage() {
                       },
                     ]}
                   >
-                    <InputNumber min={1} className="w-full" />
+                    <InputNumber min={1} className="w-full font-mono tabular-nums" />
                   </Form.Item>
                 </Col>
                 <Col span={12}>
@@ -575,8 +584,8 @@ export function DataCorrectionPage() {
                 <Input.TextArea rows={2} placeholder={copy.correctionPage.placeholders.note} />
               </Form.Item>
 
-              <div className="mb-4 rounded-lg border border-border bg-surface-muted p-3">
-                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
+              <div className="mb-4 rounded-md border border-border bg-surface-muted/60 p-3">
+                <div className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-text-muted">
                   {copy.correctionPage.diffTitle}
                 </div>
                 {diffPreview.length === 0 ? (
@@ -589,9 +598,9 @@ export function DataCorrectionPage() {
                         className="flex flex-wrap items-center justify-between gap-1 text-xs"
                       >
                         <span className="font-medium text-heading">{diff.field}</span>
-                        <span className="font-mono">
-                          <span className="text-text-muted line-through">{diff.before}</span>{' '}
-                          → <span className="font-semibold text-accent">{diff.after}</span>
+                        <span className="font-mono tabular-nums">
+                          <span className="text-text-muted line-through">{diff.before}</span> →{' '}
+                          <span className="font-semibold text-accent">{diff.after}</span>
                         </span>
                       </div>
                     ))}
@@ -610,7 +619,10 @@ export function DataCorrectionPage() {
                   },
                 ]}
               >
-                <Input placeholder={copy.correctionPage.placeholders.changedBy} />
+                <Input
+                  placeholder={copy.correctionPage.placeholders.changedBy}
+                  className="font-mono text-xs"
+                />
               </Form.Item>
 
               <Form.Item
@@ -627,7 +639,7 @@ export function DataCorrectionPage() {
                 <Input.TextArea rows={3} placeholder={copy.correctionPage.placeholders.reason} />
               </Form.Item>
 
-              <Space className="w-full justify-end">
+              <Space className="w-full justify-end border-t border-border pt-3">
                 <Button
                   onClick={() => {
                     setEditingRecord(null);
@@ -652,21 +664,16 @@ export function DataCorrectionPage() {
         title={copy.correctionPage.createModalTitle}
         footer={null}
       >
-        <Alert
-          type={creationLoggingOn ? 'success' : 'warning'}
-          showIcon
-          className="mb-4 text-xs"
-          message={
-            creationLoggingOn
-              ? copy.correctionPage.drawerLoggingOn
-              : copy.correctionPage.drawerLoggingOff
-          }
-        />
-        <Form<CreateFormValues>
-          form={createForm}
-          layout="vertical"
-          onFinish={handleSubmitCreate}
+        <div
+          className={`mb-4 border-l-2 py-1 pl-3 text-xs leading-relaxed text-text-muted ${
+            creationLoggingOn ? 'border-accent' : 'border-amber-500'
+          }`}
         >
+          {creationLoggingOn
+            ? copy.correctionPage.drawerLoggingOn
+            : copy.correctionPage.drawerLoggingOff}
+        </div>
+        <Form<CreateFormValues> form={createForm} layout="vertical" onFinish={handleSubmitCreate}>
           <Row gutter={12}>
             <Col span={12}>
               <Form.Item
@@ -680,7 +687,10 @@ export function DataCorrectionPage() {
                   },
                 ]}
               >
-                <Input placeholder={copy.correctionPage.placeholders.batchCode} />
+                <Input
+                  placeholder={copy.correctionPage.placeholders.batchCode}
+                  className="font-mono text-xs"
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
@@ -696,7 +706,7 @@ export function DataCorrectionPage() {
                   },
                 ]}
               >
-                <InputNumber min={1} className="w-full" />
+                <InputNumber min={1} className="w-full font-mono tabular-nums" />
               </Form.Item>
             </Col>
           </Row>
@@ -733,14 +743,17 @@ export function DataCorrectionPage() {
               },
             ]}
           >
-            <Input placeholder={copy.correctionPage.placeholders.createdBy} />
+            <Input
+              placeholder={copy.correctionPage.placeholders.createdBy}
+              className="font-mono text-xs"
+            />
           </Form.Item>
 
           <Form.Item label={copy.correctionPage.fields.note} name="referenceNote">
             <Input.TextArea rows={2} placeholder={copy.correctionPage.placeholders.note} />
           </Form.Item>
 
-          <Space className="w-full justify-end">
+          <Space className="w-full justify-end border-t border-border pt-3">
             <Button onClick={() => setCreateOpen(false)}>{copy.common.cancel}</Button>
             <Button type="primary" htmlType="submit">
               {copy.correctionPage.submitCreate}
